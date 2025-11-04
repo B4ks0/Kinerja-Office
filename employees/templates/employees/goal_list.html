@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Tujuan & Sasaran{% endblock %}
+
+{% block content %}
+  <h1>Tujuan & Sasaran</h1>
+
+  <div class="goals-header">
+      <div class="goals-actions">
+          <a href="{% url 'employees:goal_create' %}" class="button btn-primary">Buat Tujuan Baru</a>
+          <a href="{% url 'employees:analytics' %}" class="button">Lihat Analitik</a>
+      </div>
+  </div>
+
+  <div class="goals-filters">
+      <form method="get" class="filter-form">
+          <div class="form-row">
+              <div class="form-group">
+                  <label for="status">Status:</label>
+                  <select name="status" id="status" class="form-control">
+                      <option value="">Semua Status</option>
+                      {% for choice_value, choice_label in status_choices %}
+                          <option value="{{ choice_value }}" {% if request.GET.status == choice_value %}selected{% endif %}>{{ choice_label }}</option>
+                      {% endfor %}
+                  </select>
+              </div>
+              <button type="submit" class="button">Filter</button>
+              <a href="{% url 'employees:goal_list' %}" class="button">Bersihkan</a>
+          </div>
+      </form>
+  </div>
+
+  {% if page_obj %}
+      <div class="goals-list">
+          {% for goal in page_obj %}
+              <div class="goal-card">
+                  <div class="goal-header">
+                      <h3>{{ goal.title }}</h3>
+                      <span class="goal-status status-{{ goal.status|lower }}">{{ goal.get_status_display }}</span>
+                  </div>
+                  <p><strong>Karyawan:</strong> <a href="{% url 'employees:employee_detail' goal.employee.nip %}">{{ goal.employee.name }}</a></p>
+                  <p>{{ goal.description }}</p>
+                  <div class="goal-meta">
+                      <span><strong>Tanggal Target:</strong> {{ goal.target_date }}</span>
+                      <span><strong>Progress:</strong> {{ goal.progress_percentage }}%</span>
+                      <span><strong>Dibuat:</strong> {{ goal.created_at|date:"M d, Y" }}</span>
+                  </div>
+                  <div class="progress-bar">
+                      <div class="progress-fill" style="width: {{ goal.progress_percentage }}%"></div>
+                  </div>
+                  <div class="goal-actions">
+                      <a href="{% url 'employees:goal_update' goal.id %}" class="button">Perbarui</a>
+                      <a href="{% url 'employees:goal_delete' goal.id %}" class="button">Hapus</a>
+                  </div>
+              </div>
+          {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+          <div class="pagination">
+              {% if page_obj.has_previous %}
+                  <a href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="button">Sebelumnya</a>
+              {% endif %}
+
+              <span class="page-info">
+                  Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}
+              </span>
+
+              {% if page_obj.has_next %}
+                  <a href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="button">Selanjutnya</a>
+              {% endif %}
+          </div>
+      {% endif %}
+  {% else %}
+      <p>Tidak ada tujuan ditemukan.</p>
+  {% endif %}
+
+  <style>
+      .goals-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+      .goals-actions { display: flex; gap: 0.5rem; }
+
+      .goals-filters { margin-bottom: 2rem; background: #f8f9fa; padding: 1rem; border-radius: 8px; }
+      .filter-form .form-row { display: flex; gap: 1rem; align-items: center; }
+      .form-group { display: flex; flex-direction: column; }
+      .form-group label { font-weight: 600; margin-bottom: 0.25rem; }
+      .form-control { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; }
+
+      .goals-list { display: grid; gap: 1rem; margin-bottom: 2rem; }
+      .goal-card { border: 1px solid #e6e6e6; padding: 1rem; border-radius: 8px; background: #fff; }
+      .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+      .goal-header h3 { margin: 0; }
+      .goal-meta { display: flex; justify-content: space-between; margin: 0.5rem 0; font-size: 0.9rem; flex-wrap: wrap; }
+      .progress-bar { width: 100%; height: 8px; background: #e9ecef; border-radius: 4px; margin: 0.5rem 0; overflow: hidden; }
+      .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+      .goal-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+      .status-not_started { color: #6c757d; }
+      .status-in_progress { color: #ffc107; }
+      .status-completed { color: #28a745; }
+      .status-cancelled { color: #dc3545; }
+
+      .pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; }
+      .page-info { font-weight: 600; }
+
+      @media (max-width: 768px) {
+          .goals-header { flex-direction: column; gap: 1rem; align-items: stretch; }
+          .goals-actions { justify-content: center; }
+          .filter-form .form-row { flex-direction: column; align-items: stretch; }
+          .goal-meta { flex-direction: column; gap: 0.25rem; }
+          .goal-actions { justify-content: center; }
+          .pagination { flex-direction: column; gap: 0.5rem; }
+      }
+  </style>
+{% endblock %}

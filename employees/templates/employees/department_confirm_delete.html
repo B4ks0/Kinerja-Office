@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Hapus Departemen — Kinerja Office{% endblock %}
+
+{% block content %}
+<div class="delete-confirmation">
+  <h1>Hapus Departemen</h1>
+
+  <div class="confirmation-card">
+    <div class="warning-icon">⚠️</div>
+    <h2>Apakah Anda yakin ingin menghapus departemen ini?</h2>
+
+    <div class="department-info">
+      <p><strong>Nama Departemen:</strong> {{ department.name }}</p>
+      {% if department.description %}
+      <p><strong>Deskripsi:</strong> {{ department.description }}</p>
+      {% endif %}
+      <p><strong>Jumlah Karyawan:</strong> {{ employee_count }}</p>
+    </div>
+
+    {% if employee_count > 0 %}
+    <div class="error-message">
+      <strong>Perhatian:</strong> Departemen ini tidak dapat dihapus karena masih memiliki {{ employee_count }} karyawan yang ditugaskan.
+      Silakan pindahkan karyawan ke departemen lain terlebih dahulu sebelum menghapus departemen ini.
+    </div>
+    {% else %}
+    <div class="warning-message">
+      Tindakan ini tidak dapat dibatalkan. Departemen akan dihapus secara permanen.
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-danger">Ya, Hapus Departemen</button>
+        <a href="{% url 'employees:department_detail' department.id %}" class="btn btn-secondary">Batal</a>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .delete-confirmation { max-width: 600px; margin: 0 auto; padding: 20px; }
+  .confirmation-card { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 30px; text-align: center; }
+  .warning-icon { font-size: 48px; margin-bottom: 20px; }
+  .confirmation-card h2 { color: #dc3545; margin: 0 0 20px 0; }
+  .department-info { background: #f8f9fa; padding: 20px; border-radius: 6px; margin: 20px 0; text-align: left; }
+  .department-info p { margin: 5px 0; }
+  .error-message { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #f5c6cb; }
+  .warning-message { background: #fff3cd; color: #856404; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #ffeaa7; }
+  .form-actions { margin-top: 30px; display: flex; gap: 10px; justify-content: center; }
+  .btn { padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block; font-weight: 500; text-align: center; }
+  .btn-danger { background: #dc3545; color: white; border: none; }
+  .btn-danger:hover { background: #c82333; }
+  .btn-secondary { background: #6c757d; color: white; }
+  .btn-secondary:hover { background: #545b62; }
+</style>
+{% endblock %}

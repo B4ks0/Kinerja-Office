@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Analitik Kinerja{% endblock %}
+
+{% block content %}
+  <h1>Analitik Kinerja</h1>
+
+  <div class="analytics-nav">
+      <a href="{% url 'employees:dashboard' %}" class="button">Dashboard</a>
+      <a href="{% url 'employees:employee_list' %}" class="button">Karyawan</a>
+      <a href="{% url 'employees:goal_list' %}" class="button">Tujuan</a>
+  </div>
+
+  <div class="analytics-grid">
+      <!-- Department Performance Comparison -->
+      <div class="analytics-card">
+          <h2>Perbandingan Kinerja Departemen</h2>
+          {% if dept_performance %}
+              <canvas id="deptChart" width="400" height="300"></canvas>
+          {% else %}
+              <p>Data kinerja departemen tidak tersedia.</p>
+          {% endif %}
+      </div>
+
+      <!-- Employee Status Distribution -->
+      <div class="analytics-card">
+          <h2>Distribusi Status Karyawan</h2>
+          {% if status_distribution %}
+              <canvas id="statusChart" width="400" height="300"></canvas>
+          {% else %}
+              <p>Data distribusi status tidak tersedia.</p>
+          {% endif %}
+      </div>
+
+      <!-- Goal Completion Rates -->
+      <div class="analytics-card">
+          <h2>Ringkasan Status Tujuan</h2>
+          {% if goal_stats %}
+              <canvas id="goalChart" width="400" height="300"></canvas>
+          {% else %}
+              <p>Data tujuan tidak tersedia.</p>
+          {% endif %}
+      </div>
+  </div>
+
+  <!-- Detailed Tables -->
+  <div class="analytics-tables">
+      <div class="analytics-card">
+          <h2>Detail Kinerja Departemen</h2>
+          {% if dept_performance %}
+              <table>
+                  <thead>
+                      <tr>
+                          <th>Departemen</th>
+                          <th>Karyawan</th>
+                          <th>Rata-rata Kehadiran</th>
+                          <th>Rata-rata Penyelesaian Tugas</th>
+                          <th>Rata-rata Kualitas</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      {% for dept in dept_performance %}
+                          <tr>
+                              <td>{{ dept.employee__department__name }}</td>
+                              <td>{{ dept.employee_count }}</td>
+                              <td>{{ dept.avg_attendance|floatformat:1 }}</td>
+                              <td>{{ dept.avg_task|floatformat:1 }}</td>
+                              <td>{{ dept.avg_quality|floatformat:1 }}</td>
+                          </tr>
+                      {% endfor %}
+                  </tbody>
+              </table>
+          {% else %}
+              <p>Data departemen tidak tersedia.</p>
+          {% endif %}
+      </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+      // Department Performance Chart
+      const deptData = {{ dept_performance|default:'[]'|safe }};
+      if (deptData.length > 0) {
+          const deptCtx = document.getElementById('deptChart');
+          new Chart(deptCtx, {
+              type: 'bar',
+              data: {
+                  labels: deptData.map(d => d.employee__department__name),
+                  datasets: [
+                      {
+                          label: 'Rata-rata Kehadiran',
+                          data: deptData.map(d => parseFloat(d.avg_attendance || 0)),
+                          backgroundColor: '#1f77b4',
+                      },
+                      {
+                          label: 'Rata-rata Penyelesaian Tugas',
+                          data: deptData.map(d => parseFloat(d.avg_task || 0)),
+                          backgroundColor: '#2ca02c',
+                      },
+                      {
+                          label: 'Rata-rata Kualitas',
+                          data: deptData.map(d => parseFloat(d.avg_quality || 0)),
+                          backgroundColor: '#ff7f0e',
+                      }
+                  ]
+              },
+              options: {
+                  responsive: true,
+                  scales: { y: { beginAtZero: true } }
+              }
+          });
+      }
+
+      // Status Distribution Chart
+      const statusData = {{ status_distribution|default:'[]'|safe }};
+      if (statusData.length > 0) {
+          const statusCtx = document.getElementById('statusChart');
+          new Chart(statusCtx, {
+              type: 'pie',
+              data: {
+                  labels: statusData.map(s => s.status === 'ACTIVE' ? 'Aktif' : s.status === 'INACTIVE' ? 'Tidak Aktif' : 'Cuti'),
+                  datasets: [{
+                      data: statusData.map(s => s.count),
+                      backgroundColor: ['#28a745', '#dc3545', '#ffc107']
+                  }]
+              },
+              options: { responsive: true }
+          });
+      }
+
+      // Goal Status Chart
+      const goalData = {{ goal_stats|default:'[]'|safe }};
+      if (goalData.length > 0) {
+          const goalCtx = document.getElementById('goalChart');
+          new Chart(goalCtx, {
+              type: 'doughnut',
+              data: {
+                  labels: goalData.map(g => g.status.replace('_', ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase())),
+                  datasets: [{
+                      data: goalData.map(g => g.count),
+                      backgroundColor: ['#6c757d', '#ffc107', '#28a745', '#dc3545']
+                  }]
+              },
+              options: { responsive: true }
+          });
+      }
+  </script>
+
+  <style>
+      .analytics-nav { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+      .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+      .analytics-card { border: 1px solid #e6e6e6; padding: 1rem; border-radius: 8px; background: #fff; }
+      .analytics-card h2 { margin-top: 0; }
+      .analytics-tables .analytics-card { margin-bottom: 2rem; }
+
+      @media (max-width: 768px) {
+          .analytics-nav { flex-direction: column; }
+          .analytics-nav .button { width: 100%; text-align: center; }
+          .analytics-grid { grid-template-columns: 1fr; }
+      }
+  </style>
+{% endblock %}

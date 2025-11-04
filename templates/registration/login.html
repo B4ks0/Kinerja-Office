@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Masuk — Kinerja Office{% endblock %}
+
+{% block content %}
+  <h1>Masuk</h1>
+
+  {% if form.errors %}
+    <div class="error">Silakan perbaiki kesalahan di bawah ini.</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {# Keep next so LoginView redirects back to dashboard when present #}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Masuk</button>
+  </form>
+
+
+
+{% endblock %}

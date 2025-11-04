@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}Dasbor — Kinerja Office{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+  <!-- Toast Notification -->
+  <div id="welcome-toast" class="toast-notification">
+    Selamat datang {{ user.get_full_name|default:user.username }}!
+  </div>
+
+  <h1>Dasbor Kinerja Karyawan</h1>
+
+  <!-- Search and Filter Form -->
+  <div class="filters-section">
+    <form method="get" class="filters-form">
+      <div class="filter-group">
+        <input type="text" name="search" value="{{ search_query }}" placeholder="Cari karyawan (nama, NIP, email)..." class="search-input">
+      </div>
+      <div class="filter-group">
+        <select name="department" class="filter-select">
+          <option value="">Semua Departemen</option>
+          {% for dept in departments %}
+          <option value="{{ dept.id }}" {% if department_filter == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <select name="status" class="filter-select">
+          <option value="">Semua Status</option>
+          {% for status_choice in employee_status_choices %}
+          <option value="{{ status_choice.0 }}" {% if status_filter == status_choice.0 %}selected{% endif %}>{{ status_choice.1 }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="filter-btn">Filter</button>
+      {% if search_query or department_filter or status_filter %}
+      <a href="{% url 'employees:dashboard' %}" class="clear-btn">Bersihkan</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <h3>Total Karyawan</h3>
+      <div class="stat-number">{{ total_employees }}</div>
+    </div>
+    <div class="stat-card">
+      <h3>Total Departemen</h3>
+      <div class="stat-number">{{ total_departments }}</div>
+    </div>
+    <div class="stat-card">
+      <h3>Rata-rata Kehadiran</h3>
+      <div class="stat-number">{{ averages.avg_attendance|floatformat:1 }}%</div>
+    </div>
+    <div class="stat-card">
+      <h3>Rata-rata Penyelesaian Tugas</h3>
+      <div class="stat-number">{{ averages.avg_task_completion|floatformat:1 }}%</div>
+    </div>
+    <div class="stat-card">
+      <h3>Rata-rata Kualitas Kerja</h3>
+      <div class="stat-number">{{ averages.avg_quality|floatformat:1 }}%</div>
+    </div>
+  </div>
+
+  <!-- Latest Reviews -->
+  <div class="reviews-section">
+    <h2>Penilaian Terbaru</h2>
+    <div class="reviews-list">
+      {% for review in latest_reviews %}
+      <div class="review-card">
+        <div class="review-header">
+          <a href="{% url 'employees:employee_detail' review.employee.nip %}" class="employee-link">{{ review.employee.name }}</a>
+          <span class="review-date">{{ review.evaluation_date|date:"d M Y" }}</span>
+        </div>
+        <div class="review-scores">
+          <span>Kehadiran: {{ review.attendance }}%</span>
+          <span>Tugas: {{ review.task_completion }}%</span>
+          <span>Kualitas: {{ review.quality_of_work }}%</span>
+        </div>
+        {% if review.notes %}
+        <div class="review-notes">{{ review.notes }}</div>
+        {% endif %}
+        {% if review.strengths %}
+        <div class="review-strengths"><strong>Kekuatan:</strong> {{ review.strengths }}</div>
+        {% endif %}
+        {% if review.improvements %}
+        <div class="review-improvements"><strong>Perbaikan:</strong> {{ review.improvements }}</div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p>Belum ada penilaian.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Chart Section -->
+  <div class="chart-section">
+    <h2>Trend Kinerja Bulanan</h2>
+    <canvas id="performanceChart" width="400" height="200"></canvas>
+  </div>
+
+  <!-- Info modal -->
+  <div id="info-modal" class="info-modal" role="dialog" aria-hidden="true">
+      <div class="info-modal-content">
+          <button id="info-close" class="info-close">✖</button>
+          <div id="info-text"></div>
+      </div>
+  </div>
+
+  <script>
+      // Simple JS to show an info modal when clicking any .info-icon
+      (function(){
+          const modal = document.getElementById('info-modal');
+          const infoText = document.getElementById('info-text');
+          const closeBtn = document.getElementById('info-close');
+
+          function openInfo(text){
+              infoText.textContent = text;
+              modal.style.display = 'flex';
+              modal.setAttribute('aria-hidden', 'false');
+          }
+
+          function closeInfo(){
+              modal.style.display = 'none';
+              modal.setAttribute('aria-hidden', 'true');
+              infoText.textContent = '';
+          }
+
+          document.querySelectorAll('.info-icon').forEach(function(btn){
+              btn.addEventListener('click', function(e){
+                  e.preventDefault();
+                  openInfo(btn.getAttribute('data-info') || 'No information available.');
+              });
+          });
+
+          closeBtn.addEventListener('click', closeInfo);
+          modal.addEventListener('click', function(e){
+              if(e.target === modal) closeInfo();
+          });
+          document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeInfo(); });
+      })();
+
+      // Toast notification for welcome message - show only once per user
+      (function(){
+          const toast = document.getElementById('welcome-toast');
+          const userKey = 'welcomeToastShown_{{ user.username }}';
+          if (toast && !localStorage.getItem(userKey)) {
+              // Show toast immediately
+              setTimeout(function(){
+                  toast.classList.add('show');
+              }, 100);
+
+              // Hide toast after 3 seconds
+              setTimeout(function(){
+                  toast.classList.remove('show');
+              }, 3000);
+
+              // Mark as shown for this user
+              localStorage.setItem(userKey, 'true');
+          }
+      })();
+  </script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('performanceChart');
+    if (ctx) {
+        const chartData = {{ chart_data_json|safe }};
+        const chart = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: {{ chart_labels_json|safe }},
+                datasets: [{
+                    label: 'Kehadiran (%)',
+                    data: chartData.attendance || [],
+                    borderColor: 'rgb(75, 192, 192)',
+                    tension: 0.1
+                }, {
+                    label: 'Penyelesaian Tugas (%)',
+                    data: chartData.task || [],
+                    borderColor: 'rgb(255, 99, 132)',
+                    tension: 0.1
+                }, {
+                    label: 'Kualitas Kerja (%)',
+                    data: chartData.quality || [],
+                    borderColor: 'rgb(54, 162, 235)',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Trend Kinerja Bulanan'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+  <style>
+      .dashboard { max-width: 1200px; margin: 0 auto; padding: 20px; }
+      .filters-section { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 20px; margin-bottom: 30px; }
+      .filters-form { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+      .filter-group { display: flex; flex-direction: column; }
+      .search-input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; min-width: 250px; }
+      .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; min-width: 150px; }
+      .filter-btn { padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+      .filter-btn:hover { background: #0056b3; }
+      .clear-btn { padding: 8px 16px; background: #6c757d; color: white; text-decoration: none; border-radius: 4px; margin-left: 10px; }
+      .clear-btn:hover { background: #545b62; }
+      .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+      .stat-card { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 20px; text-align: center; }
+      .stat-card h3 { margin: 0 0 10px 0; color: #6c757d; font-size: 14px; text-transform: uppercase; }
+      .stat-number { font-size: 32px; font-weight: bold; color: #495057; }
+      .chart-section { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 20px; margin-bottom: 40px; }
+      .reviews-section { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 20px; }
+      .reviews-list { display: flex; flex-direction: column; gap: 15px; }
+      .review-card { border: 1px solid #e9ecef; border-radius: 6px; padding: 15px; background: #f8f9fa; }
+      .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+      .review-header .employee-link { color: #495057; text-decoration: none; font-weight: bold; }
+      .review-header .employee-link:hover { color: #007bff; text-decoration: underline; }
+      .review-date { color: #6c757d; font-size: 14px; }
+      .review-scores { display: flex; gap: 15px; margin-bottom: 10px; }
+      .review-scores span { background: #e9ecef; padding: 4px 8px; border-radius: 4px; font-size: 14px; }
+      .review-notes { color: #6c757d; font-style: italic; margin-bottom: 8px; }
+      .review-strengths { color: #28a745; margin-bottom: 5px; }
+      .review-improvements { color: #dc3545; }
+      .toast-notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #28a745; color: white; padding: 12px 20px; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 1000; opacity: 0; transition: all 0.3s ease; font-weight: 500; }
+      .toast-notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (max-width: 768px) {
+        .filters-form { flex-direction: column; align-items: stretch; }
+        .search-input, .filter-select { min-width: auto; width: 100%; }
+      }
+  </style>
+
+{% endblock %}

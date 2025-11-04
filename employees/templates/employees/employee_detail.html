@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Profil Karyawan — {{ employee.name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ employee.name }}</h1>
+
+  <div class="employee-profile">
+      <div class="profile-header">
+          <div class="profile-info">
+              <h2>{{ employee.position }}</h2>
+              <p><strong>NIP:</strong> {{ employee.nip }}</p>
+              <p><strong>Departemen:</strong> {{ employee.department.name }}</p>
+              <p><strong>Email:</strong> {{ employee.email }}</p>
+              <p><strong>Telepon:</strong> {{ employee.phone|default:'Tidak disediakan' }}</p>
+              <p><strong>Status:</strong> <span class="status-{{ employee.status|lower }}">{{ employee.get_status_display }}</span></p>
+              <p><strong>Tanggal Bergabung:</strong> {{ employee.join_date }}</p>
+          </div>
+          <div class="profile-actions">
+              <a href="{% url 'employees:employee_update' employee.nip %}" class="button btn-primary">Edit Karyawan</a>
+              <a href="{% url 'employees:goal_create_for_employee' employee.nip %}" class="button">Tambah Tujuan</a>
+              <a href="{% url 'employees:employee_list' %}" class="button">Kembali ke Daftar</a>
+          </div>
+      </div>
+  </div>
+
+  <div class="performance-stats">
+      <h2>Statistik Kinerja</h2>
+      <div class="grid">
+          <div class="card">
+              <h3>Rata-rata Kehadiran</h3>
+              <p>{{ perf_stats.avg_attendance|default:'N/A'|floatformat:1 }}</p>
+          </div>
+          <div class="card">
+              <h3>Rata-rata Penyelesaian Tugas</h3>
+              <p>{{ perf_stats.avg_task|default:'N/A'|floatformat:1 }}</p>
+          </div>
+          <div class="card">
+              <h3>Rata-rata Kualitas</h3>
+              <p>{{ perf_stats.avg_quality|default:'N/A'|floatformat:1 }}</p>
+          </div>
+          <div class="card">
+              <h3>Total Penilaian</h3>
+              <p>{{ perf_stats.total_reviews|default:0 }}</p>
+          </div>
+      </div>
+  </div>
+
+  <div class="performance-history">
+      <h2>Riwayat Kinerja</h2>
+      {% if performances %}
+          <table>
+              <thead>
+                  <tr>
+                      <th>Tanggal</th>
+                      <th>Kehadiran</th>
+                      <th>Penyelesaian Tugas</th>
+                      <th>Kualitas</th>
+                      <th>Skor Keseluruhan</th>
+                      <th>Penilai</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  {% for perf in performances %}
+                      <tr>
+                          <td>{{ perf.evaluation_date }}</td>
+                          <td>{{ perf.attendance }}</td>
+                          <td>{{ perf.task_completion }}</td>
+                          <td>{{ perf.quality_of_work }}</td>
+                          <td>{{ perf.overall_score|floatformat:1 }}</td>
+                          <td>{{ perf.evaluator.name|default:'N/A' }}</td>
+                      </tr>
+                  {% endfor %}
+              </tbody>
+          </table>
+      {% else %}
+          <p>Belum ada penilaian kinerja.</p>
+      {% endif %}
+  </div>
+
+  <div class="goals-section">
+      <h2>Tujuan & Sasaran</h2>
+      {% if goals %}
+          <div class="goals-list">
+              {% for goal in goals %}
+                  <div class="goal-card">
+                      <div class="goal-header">
+                          <h3>{{ goal.title }}</h3>
+                          <span class="goal-status status-{{ goal.status|lower }}">{{ goal.get_status_display }}</span>
+                      </div>
+                      <p>{{ goal.description }}</p>
+                      <div class="goal-meta">
+                          <span><strong>Tanggal Target:</strong> {{ goal.target_date }}</span>
+                          <span><strong>Kemajuan:</strong> {{ goal.progress_percentage }}%</span>
+                      </div>
+                      <div class="progress-bar">
+                          <div class="progress-fill" style="width: {{ goal.progress_percentage }}%"></div>
+                      </div>
+                      <div class="goal-actions">
+                          <a href="{% url 'employees:goal_update' goal.id %}" class="button">Perbarui</a>
+                          <a href="{% url 'employees:goal_delete' goal.id %}" class="button">Hapus</a>
+                      </div>
+                  </div>
+              {% endfor %}
+          </div>
+      {% else %}
+          <p>Tidak ada tujuan yang ditetapkan untuk karyawan ini.</p>
+          <a href="{% url 'employees:goal_create_for_employee' employee.nip %}" class="button btn-primary">Buat Tujuan Pertama</a>
+      {% endif %}
+  </div>
+
+  <style>
+      .employee-profile { margin-bottom: 2rem; }
+      .profile-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+      .profile-info h2 { margin: 0 0 0.5rem 0; color: var(--accent); }
+      .profile-info p { margin: 0.25rem 0; }
+      .profile-actions { display: flex; gap: 0.5rem; }
+      .status-active { color: #28a745; font-weight: bold; }
+      .status-inactive { color: #dc3545; font-weight: bold; }
+      .status-on_leave { color: #ffc107; font-weight: bold; }
+
+      .performance-stats { margin-bottom: 2rem; }
+      .performance-history { margin-bottom: 2rem; }
+
+      .goals-section h2 { margin-bottom: 1rem; }
+      .goals-list { display: grid; gap: 1rem; }
+      .goal-card { border: 1px solid #e6e6e6; padding: 1rem; border-radius: 8px; background: #fff; }
+      .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+      .goal-header h3 { margin: 0; }
+      .goal-meta { display: flex; justify-content: space-between; margin: 0.5rem 0; font-size: 0.9rem; }
+      .progress-bar { width: 100%; height: 8px; background: #e9ecef; border-radius: 4px; margin: 0.5rem 0; overflow: hidden; }
+      .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+      .goal-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+      .status-not_started { color: #6c757d; }
+      .status-in_progress { color: #ffc107; }
+      .status-completed { color: #28a745; }
+      .status-cancelled { color: #dc3545; }
+
+      @media (max-width: 768px) {
+          .profile-header { flex-direction: column; gap: 1rem; }
+          .profile-actions { justify-content: center; }
+          .goal-meta { flex-direction: column; gap: 0.25rem; }
+          .goal-actions { justify-content: center; }
+      }
+  </style>
+{% endblock %}

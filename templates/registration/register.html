@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Register — Kinerja Office{% endblock %}
+
+{% block content %}
+  <h1>Buat Akun</h1>
+
+  {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+        <li class="message {{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Buat Akun</button>
+  </form>
+
+  <p>
+    <a href="{% url 'login' %}">Kembali ke login</a>
+  </p>
+
+{% endblock %}

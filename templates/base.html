@@ -1,0 +1,93 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Kinerja Office{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+  <style>
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;margin:0;padding:0;background:#f1f1f1;color:#1d2327;font-size:14px;line-height:1.5}
+    nav{background:#fff;border-bottom:1px solid #e1e1e1;box-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);position:sticky;top:0;z-index:1000;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center}
+    .nav-left{display:flex;gap:0}
+    .nav-right{display:flex;gap:1rem;align-items:center}
+    a.button, button.button{display:inline-flex;align-items:center;padding:8px 16px;border:1px solid #d1d1d1;border-radius:4px;text-decoration:none;color:#1d2327;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s ease;background:#fff}
+    a.button:hover, button.button:hover{background:#f1f1f1;border-color:#b4b4b4;color:#1d2327}
+    .username{font-weight:600;margin-right:8px;color:#1d2327}
+    .username-link{text-decoration:none;color:#1d2327;font-weight:600;margin-right:8px}
+    .username-link:hover{text-decoration:underline;color:#007bff}
+    main{max-width:1200px;margin:2rem auto;padding:0 2rem}
+  </style>
+  <style>
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+    .toast {
+      animation: slideIn 0.3s ease-out;
+    }
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const toasts = document.querySelectorAll('.toast');
+      toasts.forEach(function(toast) {
+        // Auto-hide after 5 seconds
+        setTimeout(function() {
+          toast.style.animation = 'slideOut 0.3s ease-out';
+          setTimeout(function() {
+            toast.remove();
+          }, 300);
+        }, 5000);
+      });
+    });
+  </script>
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <nav>
+    <div class="nav-left">
+      <a href="{% url 'employees:dashboard' %}" class="button">Dasbor</a>
+      {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'employees:employee_list' %}" class="button">Karyawan</a>
+        <a href="{% url 'employees:department_list' %}" class="button">Departemen</a>
+        <a href="{% url 'employees:analytics' %}" class="button">Analitik</a>
+        <a href="/admin/" class="button">Admin</a>
+      {% endif %}
+      <a href="{% url 'employees:goal_list' %}" class="button">Tujuan</a>
+    </div>
+    <div class="nav-right">
+      {% if user.is_authenticated %}
+        {% if user.is_staff or user.is_superuser %}
+          <span class="username">{{ user.get_full_name|default:user.username }}</span>
+        {% else %}
+          <a href="{% url 'employees:employee_detail' user.username %}" class="username-link">{{ user.get_full_name|default:user.username }}</a>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}" style="display: inline-block; margin: 0; padding: 0; border: none; background: none;">
+          {% csrf_token %}
+          <button type="submit" class="button">Keluar</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}" class="button">Masuk</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+
+  <main>
+    {% if messages %}
+      <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 10000;">
+        {% for message in messages %}
+          <div class="toast toast-{{ message.tags }}" style="background: {% if message.tags == 'success' %}#d4edda{% elif message.tags == 'error' %}#f8d7da{% elif message.tags == 'warning' %}#fff3cd{% else %}#d1ecf1{% endif %}; border: 1px solid {% if message.tags == 'success' %}#c3e6cb{% elif message.tags == 'error' %}#f5c6cb{% elif message.tags == 'warning' %}#ffeaa7{% else %}#bee5eb{% endif %}; color: {% if message.tags == 'success' %}#155724{% elif message.tags == 'error' %}#721c24{% elif message.tags == 'warning' %}#856404{% else %}#0c5460{% endif %}; padding: 12px 16px; margin-bottom: 10px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); animation: slideIn 0.3s ease-out;">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
