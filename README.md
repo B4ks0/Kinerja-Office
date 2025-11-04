@@ -34,8 +34,8 @@ A comprehensive Django-based web application for managing employee performance, 
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
-   cd kinerja_office
+   git clone https://github.com/B4ks0/Kinerja-Office.git
+   cd Kinerja-Office
    ```
 
 2. **Create virtual environment**
