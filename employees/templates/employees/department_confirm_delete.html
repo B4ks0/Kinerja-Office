@@ -1,58 +1,42 @@
 {% extends 'base.html' %}
-
 {% block title %}Hapus Departemen — Kinerja Office{% endblock %}
-
 {% block content %}
-<div class="delete-confirmation">
-  <h1>Hapus Departemen</h1>
 
-  <div class="confirmation-card">
-    <div class="warning-icon">⚠️</div>
-    <h2>Apakah Anda yakin ingin menghapus departemen ini?</h2>
-
-    <div class="department-info">
-      <p><strong>Nama Departemen:</strong> {{ department.name }}</p>
-      {% if department.description %}
-      <p><strong>Deskripsi:</strong> {{ department.description }}</p>
-      {% endif %}
-      <p><strong>Jumlah Karyawan:</strong> {{ employee_count }}</p>
-    </div>
-
-    {% if employee_count > 0 %}
-    <div class="error-message">
-      <strong>Perhatian:</strong> Departemen ini tidak dapat dihapus karena masih memiliki {{ employee_count }} karyawan yang ditugaskan.
-      Silakan pindahkan karyawan ke departemen lain terlebih dahulu sebelum menghapus departemen ini.
-    </div>
-    {% else %}
-    <div class="warning-message">
-      Tindakan ini tidak dapat dibatalkan. Departemen akan dihapus secara permanen.
-    </div>
-
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-actions">
-        <button type="submit" class="btn btn-danger">Ya, Hapus Departemen</button>
-        <a href="{% url 'employees:department_detail' department.id %}" class="btn btn-secondary">Batal</a>
-      </div>
-    </form>
-    {% endif %}
-  </div>
+<div class="page-header">
+  <div class="page-header-left"><h1>Hapus Departemen</h1></div>
 </div>
 
-<style>
-  .delete-confirmation { max-width: 600px; margin: 0 auto; padding: 20px; }
-  .confirmation-card { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 30px; text-align: center; }
-  .warning-icon { font-size: 48px; margin-bottom: 20px; }
-  .confirmation-card h2 { color: #dc3545; margin: 0 0 20px 0; }
-  .department-info { background: #f8f9fa; padding: 20px; border-radius: 6px; margin: 20px 0; text-align: left; }
-  .department-info p { margin: 5px 0; }
-  .error-message { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #f5c6cb; }
-  .warning-message { background: #fff3cd; color: #856404; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #ffeaa7; }
-  .form-actions { margin-top: 30px; display: flex; gap: 10px; justify-content: center; }
-  .btn { padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block; font-weight: 500; text-align: center; }
-  .btn-danger { background: #dc3545; color: white; border: none; }
-  .btn-danger:hover { background: #c82333; }
-  .btn-secondary { background: #6c757d; color: white; }
-  .btn-secondary:hover { background: #545b62; }
-</style>
+<div class="form-card" style="max-width:520px;text-align:center">
+  <div style="font-size:2rem;margin-bottom:1rem">⚠️</div>
+  <h2 style="color:var(--red);margin-bottom:.5rem">Konfirmasi Penghapusan</h2>
+  <p style="color:var(--gray-500);margin-bottom:1.25rem">Tindakan ini tidak dapat dibatalkan.</p>
+
+  <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius);padding:1rem;text-align:left;margin-bottom:1.25rem">
+    <div style="display:grid;gap:.4rem;font-size:13.5px">
+      <div><span style="color:var(--gray-500)">Nama:</span> <strong>{{ department.name }}</strong></div>
+      {% if department.description %}<div><span style="color:var(--gray-500)">Deskripsi:</span> {{ department.description }}</div>{% endif %}
+      <div><span style="color:var(--gray-500)">Jumlah Karyawan:</span> <strong>{{ employee_count }}</strong></div>
+    </div>
+  </div>
+
+  {% if employee_count > 0 %}
+  <div class="alert alert-error" style="text-align:left">
+    Departemen ini tidak dapat dihapus karena masih memiliki <strong>{{ employee_count }} karyawan</strong>.
+    Pindahkan karyawan ke departemen lain terlebih dahulu.
+  </div>
+  <a href="{% url 'employees:department_detail' department.id %}" class="btn">← Kembali</a>
+  {% else %}
+  <div class="alert alert-warn" style="text-align:left;margin-bottom:1.25rem">
+    Departemen akan dihapus secara permanen.
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+      <a href="{% url 'employees:department_detail' department.id %}" class="btn">Batal</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
 {% endblock %}

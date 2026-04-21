@@ -21,4 +21,7 @@ urlpatterns = [
     path('departments/<int:dept_id>/edit/', views.department_update, name='department_update'),
     path('departments/<int:dept_id>/delete/', views.department_delete, name='department_delete'),
     path('analytics/', views.analytics, name='analytics'),
+    path('spk/', views.spk_ranking, name='spk_ranking'),
+    path('spk/kriteria/', views.spk_criteria, name='spk_criteria'),
+    path('spk/kriteria/<int:criteria_id>/edit/', views.spk_criteria_edit, name='spk_criteria_edit'),
 ]

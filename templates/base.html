@@ -5,18 +5,79 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Kinerja Office{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'styles.css' %}">
+  <link rel="stylesheet" href="{% static 'styles.css' %}?v=2">
   <style>
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;margin:0;padding:0;background:#f1f1f1;color:#1d2327;font-size:14px;line-height:1.5}
-    nav{background:#fff;border-bottom:1px solid #e1e1e1;box-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);position:sticky;top:0;z-index:1000;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center}
-    .nav-left{display:flex;gap:0}
-    .nav-right{display:flex;gap:1rem;align-items:center}
-    a.button, button.button{display:inline-flex;align-items:center;padding:8px 16px;border:1px solid #d1d1d1;border-radius:4px;text-decoration:none;color:#1d2327;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s ease;background:#fff}
-    a.button:hover, button.button:hover{background:#f1f1f1;border-color:#b4b4b4;color:#1d2327}
-    .username{font-weight:600;margin-right:8px;color:#1d2327}
-    .username-link{text-decoration:none;color:#1d2327;font-weight:600;margin-right:8px}
-    .username-link:hover{text-decoration:underline;color:#007bff}
-    main{max-width:1200px;margin:2rem auto;padding:0 2rem}
+    :root {
+      --primary-blue: #2563eb;
+      --light-blue: #dbeafe;
+      --medium-blue: #93c5fd;
+      --dark-blue: #1e40af;
+      --warm-white: #fefefe;
+      --text-dark: #1e293b;
+      --text-light: #64748b;
+      --border-light: #e2e8f0;
+      --shadow: rgba(37, 99, 235, 0.1);
+    }
+
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;margin:0;padding:0;background:#f0f4f8;color:var(--text-dark);font-size:14px;line-height:1.5;min-height:100vh}
+
+    /* ── NAV ── */
+    nav{
+      background:#fff;
+      border-bottom:1px solid var(--border-light);
+      box-shadow:0 1px 3px rgba(0,0,0,.06);
+      position:sticky;top:0;z-index:1000;
+      height:56px;
+      padding:0 1.5rem;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .nav-brand{display:flex;align-items:center;gap:10px;margin-right:1.5rem;flex-shrink:0}
+    .nav-brand img{height:32px;width:auto}
+    .nav-divider{width:1px;height:22px;background:var(--border-light);margin:0 .25rem}
+    .nav-links{display:flex;align-items:center;gap:2px;flex:1}
+    .nav-link{
+      display:inline-flex;align-items:center;
+      padding:6px 12px;border-radius:6px;
+      text-decoration:none;color:var(--text-light);
+      font-size:13.5px;font-weight:500;
+      transition:background .15s,color .15s;
+      white-space:nowrap;
+    }
+    .nav-link:hover{background:#f1f5f9;color:var(--text-dark)}
+    .nav-link.active{background:var(--light-blue);color:var(--primary-blue)}
+
+    /* ── NAV RIGHT ── */
+    .nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .nav-user{
+      display:flex;align-items:center;gap:8px;
+      padding:4px 10px 4px 6px;border-radius:20px;
+      background:#f8fafc;border:1px solid var(--border-light);
+    }
+    .nav-avatar{
+      width:26px;height:26px;border-radius:50%;
+      background:var(--primary-blue);color:#fff;
+      font-size:11px;font-weight:700;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;
+    }
+    .nav-username{font-size:13px;font-weight:600;color:var(--text-dark);text-decoration:none}
+    .nav-username:hover{color:var(--primary-blue)}
+    .nav-logout{
+      display:inline-flex;align-items:center;
+      padding:5px 12px;border-radius:6px;
+      border:1px solid var(--border-light);
+      background:#fff;color:var(--text-light);
+      font-size:13px;font-weight:500;cursor:pointer;
+      transition:all .15s;
+    }
+    .nav-logout:hover{background:#fef2f2;border-color:#fca5a5;color:#dc2626}
+    .nav-link-spk{color:var(--primary-blue);font-weight:600}
+
+    /* legacy .button still used in pages */
+    a.button,button.button{display:inline-flex;align-items:center;padding:7px 14px;border:1px solid var(--medium-blue);border-radius:6px;text-decoration:none;color:var(--primary-blue);font-size:13.5px;font-weight:500;cursor:pointer;transition:all .15s;background:#fff;box-shadow:0 1px 2px var(--shadow)}
+    a.button:hover,button.button:hover{background:var(--light-blue);border-color:var(--primary-blue);color:var(--dark-blue)}
+
+    main{max-width:1200px;margin:2rem auto;padding:0 1.5rem}
   </style>
   <style>
     @keyframes slideIn {
@@ -49,30 +110,37 @@
 <body>
   {% if user.is_authenticated %}
   <nav>
-    <div class="nav-left">
-      <a href="{% url 'employees:dashboard' %}" class="button">Dasbor</a>
-      {% if user.is_staff or user.is_superuser %}
-        <a href="{% url 'employees:employee_list' %}" class="button">Karyawan</a>
-        <a href="{% url 'employees:department_list' %}" class="button">Departemen</a>
-        <a href="{% url 'employees:analytics' %}" class="button">Analitik</a>
-        <a href="/admin/" class="button">Admin</a>
-      {% endif %}
-      <a href="{% url 'employees:goal_list' %}" class="button">Tujuan</a>
+    <div class="nav-brand">
+      <img src="{% static 'logo komdigi.png' %}" alt="Logo Kominfo">
+      <div class="nav-divider"></div>
+      <img src="{% static 'logo___lambang_minahasa__high_resolution_png__by_eunicevici_dcc4x5u-fullview.png' %}" alt="Lambang Minahasa">
     </div>
-    <div class="nav-right">
-      {% if user.is_authenticated %}
-        {% if user.is_staff or user.is_superuser %}
-          <span class="username">{{ user.get_full_name|default:user.username }}</span>
-        {% else %}
-          <a href="{% url 'employees:employee_detail' user.username %}" class="username-link">{{ user.get_full_name|default:user.username }}</a>
-        {% endif %}
-        <form method="post" action="{% url 'logout' %}" style="display: inline-block; margin: 0; padding: 0; border: none; background: none;">
-          {% csrf_token %}
-          <button type="submit" class="button">Keluar</button>
-        </form>
-      {% else %}
-        <a href="{% url 'login' %}" class="button">Masuk</a>
+
+    <div class="nav-links">
+      <a href="{% url 'employees:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dasbor</a>
+      {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'employees:employee_list' %}" class="nav-link {% if 'employee' in request.resolver_match.url_name %}active{% endif %}">Karyawan</a>
+        <a href="{% url 'employees:department_list' %}" class="nav-link {% if 'department' in request.resolver_match.url_name %}active{% endif %}">Departemen</a>
+        <a href="{% url 'employees:analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">Analitik</a>
+        <a href="{% url 'employees:spk_ranking' %}" class="nav-link nav-link-spk {% if 'spk' in request.resolver_match.url_name %}active{% endif %}">⚖ SPK</a>
+        <a href="/admin/" class="nav-link">Admin</a>
       {% endif %}
+      <a href="{% url 'employees:goal_list' %}" class="nav-link {% if 'goal' in request.resolver_match.url_name %}active{% endif %}">Tujuan</a>
+    </div>
+
+    <div class="nav-right">
+      <div class="nav-user">
+        <div class="nav-avatar">{{ user.username|slice:":2"|upper }}</div>
+        {% if user.is_staff or user.is_superuser %}
+          <span class="nav-username">{{ user.get_full_name|default:user.username }}</span>
+        {% else %}
+          <a href="{% url 'employees:employee_detail' user.username %}" class="nav-username">{{ user.get_full_name|default:user.username }}</a>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'logout' %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="nav-logout">Keluar</button>
+      </form>
     </div>
   </nav>
   {% endif %}

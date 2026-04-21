@@ -1,44 +1,31 @@
 {% extends 'base.html' %}
-
-{% block title %}Hapus Tujuan{% endblock %}
-
+{% block title %}Hapus Tujuan — Kinerja Office{% endblock %}
 {% block content %}
-  <h1>Hapus Tujuan</h1>
 
-  <div class="delete-confirmation">
-      <p>Apakah Anda yakin ingin menghapus tujuan berikut?</p>
+<div class="page-header">
+  <div class="page-header-left"><h1>Hapus Tujuan</h1></div>
+</div>
 
-      <div class="goal-summary">
-          <h3>{{ goal.title }}</h3>
-          <p><strong>Karyawan:</strong> {{ goal.employee.name }}</p>
-          <p><strong>Deskripsi:</strong> {{ goal.description }}</p>
-          <p><strong>Tanggal Target:</strong> {{ goal.target_date }}</p>
-          <p><strong>Status:</strong> {{ goal.get_status_display }}</p>
-          <p><strong>Kemajuan:</strong> {{ goal.progress_percentage }}%</p>
-      </div>
+<div class="form-card" style="max-width:520px">
+  <p style="margin-bottom:1rem">Apakah Anda yakin ingin menghapus tujuan berikut?</p>
 
-      <div class="delete-actions">
-          <form method="post">
-              {% csrf_token %}
-              <button type="submit" class="button delete-btn">Ya, Hapus Tujuan</button>
-              <a href="{% url 'employees:goal_list' %}" class="button">Batal</a>
-          </form>
-      </div>
+  <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius);padding:1rem;margin-bottom:1.25rem">
+    <h3 style="margin:0 0 .75rem;color:var(--red)">{{ goal.title }}</h3>
+    <div style="display:grid;gap:.4rem;font-size:13.5px">
+      <div><span style="color:var(--gray-500)">Karyawan:</span> <strong>{{ goal.employee.name }}</strong></div>
+      <div><span style="color:var(--gray-500)">Target:</span> {{ goal.target_date }}</div>
+      <div><span style="color:var(--gray-500)">Status:</span> {{ goal.get_status_display }}</div>
+      <div><span style="color:var(--gray-500)">Progress:</span> {{ goal.progress_percentage }}%</div>
+    </div>
   </div>
 
-  <style>
-      .delete-confirmation { max-width: 500px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 8px; border: 1px solid #e6e6e6; }
-      .goal-summary { background: #f8f9fa; padding: 1rem; border-radius: 4px; margin: 1rem 0; }
-      .goal-summary h3 { margin-top: 0; color: #dc3545; }
-      .goal-summary p { margin: 0.5rem 0; }
-      .delete-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem; }
-      .delete-btn { background: #dc3545; color: #fff; border-color: #dc3545; }
-      .delete-btn:hover { background: #c82333; }
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions" style="border:none;padding:0;margin:0">
+      <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+      <a href="{% url 'employees:goal_list' %}" class="btn">Batal</a>
+    </div>
+  </form>
+</div>
 
-      @media (max-width: 768px) {
-          .delete-confirmation { padding: 1rem; }
-          .delete-actions { flex-direction: column; }
-          .delete-actions .button { width: 100%; text-align: center; }
-      }
-  </style>
 {% endblock %}

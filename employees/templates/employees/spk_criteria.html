@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}SPK - Kelola Kriteria SAW{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Kriteria SAW</h1>
+    <p class="page-subtitle">Kelola bobot kriteria penilaian kinerja</p>
+  </div>
+  <a href="{% url 'employees:spk_ranking' %}" class="btn" style="background:var(--gray-100);color:var(--gray-700);">← Kembali ke Ranking</a>
+</div>
+
+{% if messages %}
+{% for msg in messages %}
+<div class="alert alert-{{ msg.tags }}" style="margin-bottom:1rem;">{{ msg }}</div>
+{% endfor %}
+{% endif %}
+
+<!-- Bobot total warning -->
+{% if not weight_valid %}
+<div class="alert alert-warning" style="margin-bottom:1rem;">
+  ⚠ Total bobot saat ini <strong>{{ total_weight }}</strong>. Bobot harus berjumlah tepat <strong>1.0</strong> agar perhitungan SAW valid.
+</div>
+{% else %}
+<div class="alert alert-success" style="margin-bottom:1rem;">
+  ✓ Total bobot = {{ total_weight }} — Valid.
+</div>
+{% endif %}
+
+<div class="table-card">
+  <div class="table-card-header">
+    <h3 class="table-card-title">Daftar Kriteria</h3>
+    <span style="font-size:.8rem;color:var(--gray-500);">Total bobot: <strong>{{ total_weight }}</strong></span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Nama Kriteria</th>
+          <th>Field Data</th>
+          <th style="text-align:center;">Bobot</th>
+          <th style="text-align:center;">Persentase</th>
+          <th>Deskripsi</th>
+          <th style="text-align:center;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in criteria %}
+        <tr>
+          <td style="font-weight:600;color:var(--gray-900);">{{ c.name }}</td>
+          <td><code style="background:var(--gray-100);padding:2px 6px;border-radius:4px;font-size:.8rem;">{{ c.field_name }}</code></td>
+          <td style="text-align:center;font-weight:700;color:var(--blue);">{{ c.weight }}</td>
+          <td style="text-align:center;">
+            <div style="display:flex;align-items:center;gap:.5rem;justify-content:center;">
+              <div style="background:var(--gray-100);border-radius:4px;height:8px;width:80px;">
+                <div style="background:var(--blue);height:8px;border-radius:4px;width:{{ c.weight_percent }}%;max-width:100%;"></div>
+              </div>
+              <span style="font-size:.82rem;font-weight:600;">{{ c.weight_percent }}%</span>
+            </div>
+          </td>
+          <td style="color:var(--gray-600);font-size:.85rem;">{{ c.description|default:"-" }}</td>
+          <td style="text-align:center;">
+            <a href="{% url 'employees:spk_criteria_edit' c.id %}" class="btn btn-sm btn-primary">Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" style="text-align:center;color:var(--gray-500);padding:2rem;">
+            Belum ada kriteria. Kriteria akan otomatis dibuat saat pertama kali membuka halaman ranking.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1.25rem;padding:1.25rem;">
+  <h4 style="font-size:.9rem;font-weight:600;color:var(--gray-700);margin-bottom:.5rem;">Panduan Bobot</h4>
+  <p style="font-size:.83rem;color:var(--gray-600);margin:0;">
+    Jumlah total semua bobot kriteria harus = <strong>1.0</strong> (100%). Contoh: Kehadiran 0.30 + Penyelesaian Tugas 0.40 + Kualitas Kerja 0.30 = 1.00.
+    Semakin tinggi bobot, semakin besar pengaruh kriteria tersebut terhadap nilai akhir pegawai.
+  </p>
+</div>
+{% endblock %}

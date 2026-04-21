@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Kriteria SAW - {{ criterion.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Edit Kriteria</h1>
+    <p class="page-subtitle">{{ criterion.name }}</p>
+  </div>
+  <a href="{% url 'employees:spk_criteria' %}" class="btn" style="background:var(--gray-100);color:var(--gray-700);">← Kembali</a>
+</div>
+
+<div class="form-card">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Nama Kriteria</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="form-error">{{ form.name.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Field Data</label>
+        {{ form.field_name }}
+        {% if form.field_name.errors %}<div class="form-error">{{ form.field_name.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bobot (0.0 – 1.0)</label>
+        {{ form.weight }}
+        <span style="font-size:.78rem;color:var(--gray-500);">Contoh: 0.30 = 30%</span>
+        {% if form.weight.errors %}<div class="form-error">{{ form.weight.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Deskripsi</label>
+        {{ form.description }}
+        {% if form.description.errors %}<div class="form-error">{{ form.description.errors }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <a href="{% url 'employees:spk_criteria' %}" class="btn" style="background:var(--gray-100);color:var(--gray-700);">Batal</a>
+      <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,61 +1,29 @@
 {% extends 'base.html' %}
-
 {% block title %}{{ title }} — Kinerja Office{% endblock %}
-
 {% block content %}
-<div class="department-form">
-  <h1>{{ title }}</h1>
 
-  <div class="form-container">
-    <form method="post">
-      {% csrf_token %}
-
-      <div class="form-group">
-        <label for="{{ form.name.id_for_label }}">Nama Departemen</label>
-        {{ form.name }}
-        {% if form.name.errors %}
-          <div class="error-message">
-            {% for error in form.name.errors %}
-              <span>{{ error }}</span>
-            {% endfor %}
-          </div>
-        {% endif %}
-      </div>
-
-      <div class="form-group">
-        <label for="{{ form.description.id_for_label }}">Deskripsi</label>
-        {{ form.description }}
-        {% if form.description.errors %}
-          <div class="error-message">
-            {% for error in form.description.errors %}
-              <span>{{ error }}</span>
-            {% endfor %}
-          </div>
-        {% endif %}
-      </div>
-
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Simpan</button>
-        <a href="{% url 'employees:department_list' %}" class="btn btn-secondary">Batal</a>
-      </div>
-    </form>
-  </div>
+<div class="page-header">
+  <div class="page-header-left"><h1>{{ title }}</h1></div>
 </div>
 
-<style>
-  .department-form { max-width: 600px; margin: 0 auto; padding: 20px; }
-  .form-container { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 30px; }
-  .form-group { margin-bottom: 20px; }
-  .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #495057; }
-  .form-group input[type="text"],
-  .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
-  .form-group textarea { resize: vertical; min-height: 100px; }
-  .error-message { margin-top: 5px; color: #dc3545; font-size: 14px; }
-  .form-actions { margin-top: 30px; display: flex; gap: 10px; }
-  .btn { padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block; font-weight: 500; text-align: center; }
-  .btn-primary { background: #007bff; color: white; border: none; }
-  .btn-primary:hover { background: #0056b3; }
-  .btn-secondary { background: #6c757d; color: white; }
-  .btn-secondary:hover { background: #545b62; }
-</style>
+<div class="form-card" style="max-width:560px">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Nama Departemen</label>
+      {{ form.name }}
+      {% if form.name.errors %}<div class="form-error">{% for e in form.name.errors %}{{ e }}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="form-group" style="margin-bottom:0">
+      <label>Deskripsi</label>
+      {{ form.description }}
+      {% if form.description.errors %}<div class="form-error">{% for e in form.description.errors %}{{ e }}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Simpan</button>
+      <a href="{% url 'employees:department_list' %}" class="btn">Batal</a>
+    </div>
+  </form>
+</div>
+
 {% endblock %}

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Goal, Employee, Department
+from .models import Goal, Employee, Department, SAWCriteria
 
 class GoalForm(forms.ModelForm):
     employee = forms.ModelChoiceField(
@@ -22,12 +22,13 @@ class GoalForm(forms.ModelForm):
 class EmployeeForm(forms.ModelForm):
     class Meta:
         model = Employee
-        fields = ['nip', 'name', 'department', 'position', 'email', 'phone', 'status', 'join_date']
+        fields = ['nip', 'name', 'department', 'position', 'rank', 'email', 'phone', 'status', 'join_date']
         widgets = {
             'nip': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter NIP'}),
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter full name'}),
             'department': forms.Select(attrs={'class': 'form-control'}),
             'position': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter position'}),
+            'rank': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter rank/pangkat'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Enter email'}),
             'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter phone number'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
@@ -67,3 +68,39 @@ class DepartmentForm(forms.ModelForm):
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter department name'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Describe the department'}),
         }
+
+class SAWCriteriaForm(forms.ModelForm):
+    class Meta:
+        model = SAWCriteria
+        fields = ['name', 'field_name', 'weight', 'description']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nama kriteria'}),
+            'field_name': forms.Select(attrs={'class': 'form-control'}),
+            'weight': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0', 'max': '1', 'placeholder': '0.00 - 1.00'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+class SAWFilterForm(forms.Form):
+    PERIOD_CHOICES = [
+        ('all', 'Semua Periode'),
+        ('this_year', 'Tahun Ini'),
+        ('last_year', 'Tahun Lalu'),
+        ('semester1', 'Semester I (Jan-Jun)'),
+        ('semester2', 'Semester II (Jul-Des)'),
+    ]
+    period = forms.ChoiceField(
+        choices=PERIOD_CHOICES,
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    department = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        empty_label="Semua Departemen",
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['department'].queryset = Department.objects.all()
+

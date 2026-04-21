@@ -1,98 +1,64 @@
 {% extends 'base.html' %}
-
-{% block title %}{% if goal %}Perbarui Tujuan{% else %}Buat Tujuan{% endif %}{% endblock %}
-
+{% block title %}{% if goal %}Edit Tujuan{% else %}Buat Tujuan{% endif %} — Kinerja Office{% endblock %}
 {% block content %}
-  <h1>{% if goal %}Perbarui Tujuan{% else %}Buat Tujuan Baru{% endif %}</h1>
 
-  <div class="goal-form-container">
-      <form method="post" class="goal-form">
-          {% csrf_token %}
-
-          <div class="form-group">
-              <label for="{{ form.employee.id_for_label }}">Karyawan:</label>
-              {% if employee %}
-                  <p><strong>{{ employee.name }}</strong> ({{ employee.nip }})</p>
-                  {{ form.employee.as_hidden }}
-              {% else %}
-                  {{ form.employee }}
-              {% endif %}
-          </div>
-
-          <div class="form-group">
-              <label for="{{ form.title.id_for_label }}">Judul Tujuan:</label>
-              {{ form.title }}
-              {% if form.title.errors %}
-                  <div class="error">{{ form.title.errors }}</div>
-              {% endif %}
-          </div>
-
-          <div class="form-group">
-              <label for="{{ form.description.id_for_label }}">Deskripsi:</label>
-              {{ form.description }}
-              {% if form.description.errors %}
-                  <div class="error">{{ form.description.errors }}</div>
-              {% endif %}
-          </div>
-
-          <div class="form-row">
-              <div class="form-group">
-                  <label for="{{ form.target_date.id_for_label }}">Tanggal Target:</label>
-                  {{ form.target_date }}
-                  {% if form.target_date.errors %}
-                      <div class="error">{{ form.target_date.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.status.id_for_label }}">Status:</label>
-                  {{ form.status }}
-                  {% if form.status.errors %}
-                      <div class="error">{{ form.status.errors }}</div>
-                  {% endif %}
-              </div>
-          </div>
-
-          <div class="form-group">
-              <label for="{{ form.progress_percentage.id_for_label }}">Persentase Kemajuan:</label>
-              {{ form.progress_percentage }}
-              {% if form.progress_percentage.errors %}
-                  <div class="error">{{ form.progress_percentage.errors }}</div>
-              {% endif %}
-              <small>Masukkan nilai antara 0 dan 100</small>
-          </div>
-
-          <div class="form-actions">
-              <button type="submit" class="button btn-primary">
-                  {% if goal %}Perbarui Tujuan{% else %}Buat Tujuan{% endif %}
-              </button>
-              <a href="{% url 'employees:goal_list' %}" class="button">Batal</a>
-          </div>
-      </form>
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>{% if goal %}Perbarui Tujuan{% else %}Buat Tujuan Baru{% endif %}</h1>
   </div>
+</div>
 
-  <style>
-      .goal-form-container { max-width: 600px; margin: 0 auto; }
-      .goal-form { background: #fff; padding: 2rem; border-radius: 8px; border: 1px solid #e6e6e6; }
-      .form-group { margin-bottom: 1.5rem; }
-      .form-row { display: flex; gap: 1rem; }
-      .form-row .form-group { flex: 1; }
-      .form-group label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
-      .form-group input[type="text"],
-      .form-group input[type="number"],
-      .form-group input[type="date"],
-      .form-group select,
-      .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem; }
-      .form-group textarea { resize: vertical; min-height: 100px; }
-      .form-group small { color: #666; font-size: 0.9rem; margin-top: 0.25rem; display: block; }
-      .error { color: #dc3545; font-size: 0.9rem; margin-top: 0.25rem; }
-      .form-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem; }
+<div class="form-card" style="max-width:600px">
+  <form method="post">
+    {% csrf_token %}
 
-      @media (max-width: 768px) {
-          .goal-form { padding: 1rem; }
-          .form-row { flex-direction: column; gap: 0; }
-          .form-actions { flex-direction: column; }
-          .form-actions .button { width: 100%; text-align: center; }
-      }
-  </style>
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Karyawan</label>
+      {% if employee %}
+        <p style="margin:.25rem 0 0;font-weight:600;color:var(--gray-900)">{{ employee.name }} <span style="color:var(--gray-400);font-weight:400">({{ employee.nip }})</span></p>
+        {{ form.employee.as_hidden }}
+      {% else %}
+        {{ form.employee }}
+      {% endif %}
+    </div>
+
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Judul Tujuan</label>
+      {{ form.title }}
+      {% if form.title.errors %}<div class="form-error">{{ form.title.errors }}</div>{% endif %}
+    </div>
+
+    <div class="form-group" style="margin-bottom:1rem">
+      <label>Deskripsi</label>
+      {{ form.description }}
+      {% if form.description.errors %}<div class="form-error">{{ form.description.errors }}</div>{% endif %}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="form-group">
+        <label>Tanggal Target</label>
+        {{ form.target_date }}
+        {% if form.target_date.errors %}<div class="form-error">{{ form.target_date.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        {{ form.status }}
+        {% if form.status.errors %}<div class="form-error">{{ form.status.errors }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:0">
+      <label>Persentase Kemajuan</label>
+      {{ form.progress_percentage }}
+      <small>Masukkan nilai 0–100</small>
+      {% if form.progress_percentage.errors %}<div class="form-error">{{ form.progress_percentage.errors }}</div>{% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if goal %}Perbarui{% else %}Simpan{% endif %}</button>
+      <a href="{% url 'employees:goal_list' %}" class="btn">Batal</a>
+    </div>
+  </form>
+</div>
+
 {% endblock %}

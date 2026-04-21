@@ -10,8 +10,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
 from django.core.paginator import Paginator
-from .models import Employee, Department, Performance, Goal
-from .forms import GoalForm, EmployeeForm, EmployeeSearchForm, DepartmentForm
+from .models import Employee, Department, Performance, Goal, SAWCriteria
+from .forms import GoalForm, EmployeeForm, EmployeeSearchForm, DepartmentForm, SAWCriteriaForm, SAWFilterForm
+from datetime import date
 
 
 @login_required
@@ -650,3 +651,180 @@ def department_delete(request, dept_id):
         'employee_count': employee_count,
     }
     return render(request, 'employees/department_confirm_delete.html', context)
+
+
+# ─── SAW (Simple Additive Weighting) ────────────────────────────────────────
+
+def _get_performance_queryset(period, department_id=None):
+    """Filter Performance records by period and department."""
+    qs = Performance.objects.select_related('employee', 'employee__department')
+    today = date.today()
+
+    if period == 'this_year':
+        qs = qs.filter(evaluation_date__year=today.year)
+    elif period == 'last_year':
+        qs = qs.filter(evaluation_date__year=today.year - 1)
+    elif period == 'semester1':
+        qs = qs.filter(evaluation_date__year=today.year, evaluation_date__month__lte=6)
+    elif period == 'semester2':
+        qs = qs.filter(evaluation_date__year=today.year, evaluation_date__month__gte=7)
+
+    if department_id:
+        qs = qs.filter(employee__department_id=department_id)
+
+    return qs
+
+
+def _calculate_saw(performance_qs, criteria):
+    """
+    Run SAW calculation.
+    Returns list of dicts sorted by saw_score desc, plus normalization detail.
+    """
+    if not criteria:
+        return []
+
+    # Aggregate average scores per employee
+    from django.db.models import Avg
+    agg_fields = {c.field_name: Avg(c.field_name) for c in criteria}
+    rows = (
+        performance_qs
+        .values('employee__id', 'employee__name', 'employee__nip',
+                'employee__position', 'employee__department__name')
+        .annotate(**agg_fields)
+    )
+
+    if not rows:
+        return []
+
+    # Find max value per criterion (for normalization)
+    max_vals = {}
+    for c in criteria:
+        max_vals[c.field_name] = max((r[c.field_name] or 0 for r in rows), default=1) or 1
+
+    results = []
+    for r in rows:
+        detail_list = []  # ordered list matching criteria order
+        saw_score = 0.0
+        for c in criteria:
+            raw = r[c.field_name] or 0
+            normalized = raw / max_vals[c.field_name]
+            weighted = normalized * c.weight
+            detail_list.append({
+                'field_name': c.field_name,
+                'name': c.name,
+                'raw': round(raw, 2),
+                'normalized': round(normalized, 4),
+                'weighted': round(weighted, 4),
+                'weight': c.weight,
+            })
+            saw_score += weighted
+
+        results.append({
+            'employee_id': r['employee__id'],
+            'employee_name': r['employee__name'],
+            'employee_nip': r['employee__nip'],
+            'employee_position': r['employee__position'],
+            'department_name': r['employee__department__name'],
+            'detail': detail_list,
+            'saw_score': round(saw_score, 4),
+            'saw_score_pct': round(saw_score * 100, 2),
+        })
+
+    results.sort(key=lambda x: x['saw_score'], reverse=True)
+    for i, r in enumerate(results, 1):
+        r['rank'] = i
+
+    return results
+
+
+@login_required
+def spk_ranking(request):
+    """Main SPK page: SAW ranking of employees."""
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(request, 'Anda tidak memiliki izin mengakses halaman SPK.')
+        return redirect('employees:dashboard')
+
+    filter_form = SAWFilterForm(request.GET or None)
+    period = request.GET.get('period', 'all')
+    department_id = request.GET.get('department', '')
+
+    criteria = SAWCriteria.objects.all().order_by('field_name')
+    total_weight = sum(c.weight for c in criteria)
+
+    perf_qs = _get_performance_queryset(period, department_id if department_id else None)
+    results = _calculate_saw(perf_qs, criteria)
+
+    # Recommendation categories
+    for r in results:
+        s = r['saw_score_pct']
+        if s >= 85:
+            r['category'] = 'Sangat Baik'
+            r['category_class'] = 'badge-success'
+        elif s >= 70:
+            r['category'] = 'Baik'
+            r['category_class'] = 'badge-info'
+        elif s >= 55:
+            r['category'] = 'Cukup'
+            r['category_class'] = 'badge-warning'
+        else:
+            r['category'] = 'Perlu Pembinaan'
+            r['category_class'] = 'badge-danger'
+
+    total_evaluated = len(results)
+    top_result = results[0] if results else None
+
+    paginator = Paginator(results, 14)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        'page_obj': page_obj,
+        'results': page_obj.object_list,
+        'top_result': top_result,
+        'criteria': criteria,
+        'total_weight': round(total_weight, 2),
+        'filter_form': filter_form,
+        'period': period,
+        'total_evaluated': total_evaluated,
+        'query_params': request.GET.urlencode().replace(f'page={page_number}', '').strip('&'),
+    }
+    return render(request, 'employees/spk_ranking.html', context)
+
+
+@login_required
+def spk_criteria(request):
+    """Manage SAW criteria weights. Superuser only."""
+    if not request.user.is_superuser:
+        messages.error(request, 'Hanya admin yang dapat mengubah bobot kriteria.')
+        return redirect('employees:spk_ranking')
+
+    criteria = SAWCriteria.objects.all().order_by('field_name')
+    total_weight = round(sum(c.weight for c in criteria), 4)
+
+    context = {
+        'criteria': criteria,
+        'total_weight': total_weight,
+        'weight_valid': abs(total_weight - 1.0) < 0.01,
+    }
+    return render(request, 'employees/spk_criteria.html', context)
+
+
+@login_required
+def spk_criteria_edit(request, criteria_id):
+    """Edit a single SAW criterion. Superuser only."""
+    if not request.user.is_superuser:
+        messages.error(request, 'Hanya admin yang dapat mengubah bobot kriteria.')
+        return redirect('employees:spk_ranking')
+
+    criterion = get_object_or_404(SAWCriteria, id=criteria_id)
+    if request.method == 'POST':
+        form = SAWCriteriaForm(request.POST, instance=criterion)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Kriteria "{criterion.name}" berhasil diperbarui.')
+            return redirect('employees:spk_criteria')
+    else:
+        form = SAWCriteriaForm(instance=criterion)
+
+    context = {'form': form, 'criterion': criterion}
+    return render(request, 'employees/spk_criteria_form.html', context)

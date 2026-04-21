@@ -1,98 +1,68 @@
 {% extends 'base.html' %}
-
-{% block title %}{{ title }}{% endblock %}
-
+{% block title %}{{ title }} — Kinerja Office{% endblock %}
 {% block content %}
-  <h1>{{ title }}</h1>
 
-  <div class="form-container">
-      <form method="post">
-          {% csrf_token %}
-
-          <div class="form-grid">
-              <div class="form-group">
-                  <label for="{{ form.nip.id_for_label }}">NIP:</label>
-                  {{ form.nip }}
-                  {% if form.nip.errors %}
-                      <div class="error">{{ form.nip.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.name.id_for_label }}">Nama Lengkap:</label>
-                  {{ form.name }}
-                  {% if form.name.errors %}
-                      <div class="error">{{ form.name.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.department.id_for_label }}">Departemen:</label>
-                  {{ form.department }}
-                  {% if form.department.errors %}
-                      <div class="error">{{ form.department.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.position.id_for_label }}">Posisi:</label>
-                  {{ form.position }}
-                  {% if form.position.errors %}
-                      <div class="error">{{ form.position.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.email.id_for_label }}">Email:</label>
-                  {{ form.email }}
-                  {% if form.email.errors %}
-                      <div class="error">{{ form.email.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.phone.id_for_label }}">Telepon:</label>
-                  {{ form.phone }}
-                  {% if form.phone.errors %}
-                      <div class="error">{{ form.phone.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.status.id_for_label }}">Status:</label>
-                  {{ form.status }}
-                  {% if form.status.errors %}
-                      <div class="error">{{ form.status.errors }}</div>
-                  {% endif %}
-              </div>
-
-              <div class="form-group">
-                  <label for="{{ form.join_date.id_for_label }}">Tanggal Bergabung:</label>
-                  {{ form.join_date }}
-                  {% if form.join_date.errors %}
-                      <div class="error">{{ form.join_date.errors }}</div>
-                  {% endif %}
-              </div>
-          </div>
-
-          <div class="form-actions">
-              <button type="submit" class="button btn-primary">Simpan Karyawan</button>
-              <a href="{% url 'employees:employee_list' %}" class="button">Batal</a>
-          </div>
-      </form>
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>{{ title }}</h1>
   </div>
+</div>
 
-  <style>
-      .form-container { max-width: 800px; margin: 0 auto; }
-      .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
-      .form-group { display: flex; flex-direction: column; }
-      .form-group label { font-weight: 600; margin-bottom: 0.5rem; }
-      .form-actions { display: flex; gap: 1rem; justify-content: center; }
-      .error { color: #dc3545; font-size: 0.875rem; margin-top: 0.25rem; }
+<div class="form-card" style="max-width:860px">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-group">
+        <label>NIP</label>
+        {{ form.nip }}
+        {% if form.nip.errors %}<div class="form-error">{{ form.nip.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="form-error">{{ form.name.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Departemen</label>
+        {{ form.department }}
+        {% if form.department.errors %}<div class="form-error">{{ form.department.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Jabatan</label>
+        {{ form.position }}
+        {% if form.position.errors %}<div class="form-error">{{ form.position.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Pangkat</label>
+        {{ form.rank }}
+        {% if form.rank.errors %}<div class="form-error">{{ form.rank.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        {{ form.email }}
+        {% if form.email.errors %}<div class="form-error">{{ form.email.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Telepon</label>
+        {{ form.phone }}
+        {% if form.phone.errors %}<div class="form-error">{{ form.phone.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        {{ form.status }}
+        {% if form.status.errors %}<div class="form-error">{{ form.status.errors }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Tanggal Bergabung</label>
+        {{ form.join_date }}
+        {% if form.join_date.errors %}<div class="form-error">{{ form.join_date.errors }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Simpan</button>
+      <a href="{% url 'employees:employee_list' %}" class="btn">Batal</a>
+    </div>
+  </form>
+</div>
 
-      @media (max-width: 768px) {
-          .form-grid { grid-template-columns: 1fr; }
-          .form-actions { flex-direction: column; align-items: center; }
-      }
-  </style>
 {% endblock %}

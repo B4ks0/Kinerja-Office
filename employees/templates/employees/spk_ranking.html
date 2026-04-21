@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SPK - Ranking Kinerja Pegawai{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Sistem Pendukung Keputusan</h1>
+    <p class="page-subtitle">Peringkat Kinerja Pegawai — Metode Simple Additive Weighting (SAW)</p>
+  </div>
+  {% if user.is_superuser %}
+  <a href="{% url 'employees:spk_criteria' %}" class="btn btn-primary">Kelola Bobot Kriteria</a>
+  {% endif %}
+</div>
+
+{% if not criteria %}
+<div class="empty-state">
+  <div class="empty-icon">⚖️</div>
+  <h3>Kriteria SAW belum dikonfigurasi</h3>
+  <p>Silakan tambahkan kriteria dan bobot terlebih dahulu.</p>
+  {% if user.is_superuser %}
+  <a href="{% url 'employees:spk_criteria' %}" class="btn btn-primary">Konfigurasi Kriteria</a>
+  {% endif %}
+</div>
+{% else %}
+
+<!-- Bobot Kriteria Info -->
+<div class="card" style="margin-bottom:1.25rem;padding:1rem 1.25rem;">
+  <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+    <span style="font-size:.75rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;">Bobot Kriteria:</span>
+    {% for c in criteria %}
+    <div style="display:flex;align-items:center;gap:.4rem;">
+      <span style="width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;
+        background:{% if forloop.counter == 1 %}#2563eb{% elif forloop.counter == 2 %}#16a34a{% else %}#d97706{% endif %};"></span>
+      <span style="font-size:.82rem;color:#334155;">{{ c.name }}</span>
+      <span style="font-size:.82rem;font-weight:700;color:#0f172a;">{{ c.weight_percent }}%</span>
+    </div>
+    {% endfor %}
+    <span style="margin-left:auto;font-size:.8rem;">
+      Total: <strong>{{ total_weight|floatformat:2 }}</strong>
+      {% if total_weight != 1.0 %}<span style="color:#dc2626;">&nbsp;⚠ Bobot harus berjumlah 1.0</span>{% endif %}
+    </span>
+  </div>
+</div>
+
+<!-- Filter -->
+<form method="get" class="filter-bar">
+  <div class="filter-field">
+    <label>Periode</label>
+    {{ filter_form.period }}
+  </div>
+  <div class="filter-field">
+    <label>Departemen</label>
+    {{ filter_form.department }}
+  </div>
+  <button type="submit" class="btn btn-primary" style="align-self:flex-end">Filter</button>
+</form>
+
+{% if not results %}
+<div class="empty-state">
+  <div class="empty-icon">📊</div>
+  <h3>Tidak ada data penilaian</h3>
+  <p>Belum ada data penilaian kinerja untuk periode / departemen yang dipilih.</p>
+</div>
+{% else %}
+
+<!-- Summary Stat Cards -->
+<div class="stats-grid" style="margin-bottom:1.25rem;">
+  <div class="stat-card" style="--accent:#2563eb">
+    <div class="stat-label">Total Pegawai Dinilai</div>
+    <div class="stat-value">{{ total_evaluated }}</div>
+  </div>
+  <div class="stat-card" style="--accent:#16a34a">
+    <div class="stat-label">Peringkat Pertama</div>
+    <div class="stat-value" style="font-size:1rem;font-weight:600;">{{ top_result.employee_name|default:"-" }}</div>
+    <div class="stat-sub">Skor SAW: {{ top_result.saw_score_pct|default:"-" }}%</div>
+  </div>
+  <div class="stat-card" style="--accent:#d97706">
+    <div class="stat-label">Periode</div>
+    <div class="stat-value" style="font-size:1rem;">{{ filter_form.period.value|default:"Semua" }}</div>
+  </div>
+</div>
+
+<!-- Ranking Table -->
+{% if page_obj.paginator.num_pages > 1 %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+  <span style="font-size:.82rem;color:#64748b;">
+    Menampilkan {{ page_obj.start_index }}–{{ page_obj.end_index }} dari {{ total_evaluated }} pegawai
+  </span>
+  <div style="display:flex;align-items:center;gap:4px;">
+    {% if page_obj.has_previous %}
+      <a href="?{{ query_params }}&page={{ page_obj.previous_page_number }}"
+         style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.85rem;font-weight:500;transition:all .15s;"
+         onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+         onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">&#8249;</a>
+    {% else %}
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;color:#cbd5e1;font-size:.85rem;">&#8249;</span>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:.82rem;font-weight:600;">{{ num }}</span>
+      {% elif num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+        <a href="?{{ query_params }}&page={{ num }}"
+           style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.82rem;font-weight:500;transition:all .15s;"
+           onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+           onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">{{ num }}</a>
+      {% elif num == page_obj.number|add:"-3" or num == page_obj.number|add:"3" %}
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;color:#94a3b8;font-size:.82rem;">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a href="?{{ query_params }}&page={{ page_obj.next_page_number }}"
+         style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.85rem;font-weight:500;transition:all .15s;"
+         onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+         onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">&#8250;</a>
+    {% else %}
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;color:#cbd5e1;font-size:.85rem;">&#8250;</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="table-card">
+  <div class="table-card-header">
+    <h3 class="table-card-title">Peringkat Kinerja Pegawai (SAW)</h3>
+    <span style="font-size:.8rem;color:#64748b;">{{ total_evaluated }} pegawai</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50px;text-align:center;">No.</th>
+          <th>Pegawai</th>
+          <th>Departemen</th>
+          {% for c in criteria %}
+          <th style="text-align:center;">
+            {{ c.name }}<br>
+            <small style="font-weight:400;color:#64748b;">Bobot {{ c.weight_percent }}%</small>
+          </th>
+          {% endfor %}
+          <th style="text-align:center;">Skor SAW</th>
+          <th style="text-align:center;">Nilai Akhir</th>
+          <th style="text-align:center;">Kategori</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td style="text-align:center;">
+            {% if r.rank == 1 %}<span style="font-size:1.1rem;">🥇</span>
+            {% elif r.rank == 2 %}<span style="font-size:1.1rem;">🥈</span>
+            {% elif r.rank == 3 %}<span style="font-size:1.1rem;">🥉</span>
+            {% else %}<span style="color:#64748b;font-weight:600;">{{ r.rank }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-weight:600;color:#0f172a;">{{ r.employee_name }}</div>
+            <div style="font-size:.78rem;color:#64748b;">{{ r.employee_nip }} · {{ r.employee_position }}</div>
+          </td>
+          <td style="color:#475569;">{{ r.department_name }}</td>
+          {% for d in r.detail %}
+          <td style="text-align:center;">
+            <div style="font-weight:600;">{{ d.raw }}</div>
+            <div style="font-size:.75rem;color:#64748b;">r={{ d.normalized }}</div>
+          </td>
+          {% endfor %}
+          <td style="text-align:center;">
+            <div style="font-weight:700;font-size:1rem;color:#2563eb;">{{ r.saw_score }}</div>
+          </td>
+          <td style="text-align:center;">
+            <div style="font-weight:700;color:#0f172a;">{{ r.saw_score_pct }}%</div>
+            <div style="margin-top:4px;">
+              <div style="background:#f1f5f9;border-radius:4px;height:6px;width:80px;margin:0 auto;">
+                <div style="background:#2563eb;height:6px;border-radius:4px;width:{{ r.saw_score_pct }}%;max-width:100%;"></div>
+              </div>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <span class="badge {{ r.category_class }}">{{ r.category }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.paginator.num_pages > 1 %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:1rem;flex-wrap:wrap;gap:.5rem;">
+  <span style="font-size:.82rem;color:#64748b;">
+    Menampilkan {{ page_obj.start_index }}–{{ page_obj.end_index }} dari {{ total_evaluated }} pegawai
+  </span>
+  <div style="display:flex;align-items:center;gap:4px;">
+    {% if page_obj.has_previous %}
+      <a href="?{{ query_params }}&page={{ page_obj.previous_page_number }}"
+         style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.85rem;font-weight:500;transition:all .15s;"
+         onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+         onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">&#8249;</a>
+    {% else %}
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;color:#cbd5e1;font-size:.85rem;">&#8249;</span>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:.82rem;font-weight:600;">{{ num }}</span>
+      {% elif num == 1 or num == page_obj.paginator.num_pages or num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+        <a href="?{{ query_params }}&page={{ num }}"
+           style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.82rem;font-weight:500;transition:all .15s;"
+           onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+           onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">{{ num }}</a>
+      {% elif num == page_obj.number|add:"-3" or num == page_obj.number|add:"3" %}
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;color:#94a3b8;font-size:.82rem;">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <a href="?{{ query_params }}&page={{ page_obj.next_page_number }}"
+         style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#334155;text-decoration:none;font-size:.85rem;font-weight:500;transition:all .15s;"
+         onmouseover="this.style.background='#eff6ff';this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+         onmouseout="this.style.background='#fff';this.style.borderColor='#e2e8f0';this.style.color='#334155'">&#8250;</a>
+    {% else %}
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;color:#cbd5e1;font-size:.85rem;">&#8250;</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Keterangan Metode -->
+<div class="card" style="margin-top:1.25rem;padding:1.25rem;">
+  <h4 style="font-size:.9rem;font-weight:600;color:#334155;margin-bottom:.75rem;">Keterangan Metode SAW</h4>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;font-size:.82rem;color:#475569;">
+    <div>
+      <strong style="color:#0f172a;">Formula:</strong><br>
+      V<sub>i</sub> = &Sigma; (w<sub>j</sub> &times; r<sub>ij</sub>)<br>
+      <span style="color:#64748b;">r<sub>ij</sub> = x<sub>ij</sub> / max(x<sub>j</sub>)</span>
+    </div>
+    <div>
+      <strong style="color:#0f172a;">Keterangan Kategori:</strong><br>
+      🟢 Sangat Baik: &ge; 85%<br>
+      🔵 Baik: 70–84%<br>
+      🟡 Cukup: 55–69%<br>
+      🔴 Perlu Pembinaan: &lt; 55%
+    </div>
+    <div>
+      <strong style="color:#0f172a;">Normalisasi:</strong><br>
+      Setiap nilai dibagi dengan nilai tertinggi pada kriteria yang sama dalam periode yang dipilih.
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endif %}
+{% endblock %}

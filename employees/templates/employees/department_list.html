@@ -1,77 +1,56 @@
 {% extends 'base.html' %}
-
 {% block title %}Daftar Departemen — Kinerja Office{% endblock %}
-
 {% block content %}
-<div class="department-list">
-  <h1>Daftar Departemen</h1>
 
-  <div class="actions-section">
-    <a href="{% url 'employees:department_create' %}" class="btn btn-primary">Tambah Departemen Baru</a>
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>Daftar Departemen</h1>
   </div>
-
-  <div class="departments-table">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Nama Departemen</th>
-          <th>Deskripsi</th>
-          <th>Jumlah Karyawan</th>
-          <th>Dibuat</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for department in departments %}
-        <tr>
-          <td><a href="{% url 'employees:department_detail' department.id %}">{{ department.name }}</a></td>
-          <td>
-            {% if department.description %}
-            {{ department.description|truncatechars:100 }}
-            {% else %}
-            <span class="text-muted">Tidak ada deskripsi</span>
-            {% endif %}
-          </td>
-          <td>{{ department.employee_count }}</td>
-          <td>{{ department.created_at|date:"d M Y" }}</td>
-          <td class="actions">
-            <a href="{% url 'employees:department_update' department.id %}" class="btn btn-sm btn-secondary">Edit</a>
-            <a href="{% url 'employees:department_delete' department.id %}" class="btn btn-sm btn-danger">Hapus</a>
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="5" class="empty-state">
-            <p>Belum ada departemen yang dibuat.</p>
-            <a href="{% url 'employees:department_create' %}" class="btn btn-primary">Buat Departemen Pertama</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="page-header-actions">
+    <a href="{% url 'employees:department_create' %}" class="btn btn-primary">+ Tambah Departemen</a>
   </div>
 </div>
 
-<style>
-  .department-list { max-width: 1200px; margin: 0 auto; padding: 20px; }
-  .actions-section { margin-bottom: 30px; }
-  .btn { padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; }
-  .btn-primary { background: #007bff; color: white; }
-  .btn-primary:hover { background: #0056b3; }
-  .btn-secondary { background: #6c757d; color: white; }
-  .btn-secondary:hover { background: #545b62; }
-  .btn-danger { background: #dc3545; color: white; }
-  .btn-danger:hover { background: #c82333; }
-  .btn-sm { padding: 4px 8px; font-size: 14px; }
-  .table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #e9ecef; border-radius: 8px; overflow: hidden; }
-  .table th, .table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e9ecef; }
-  .table th { background: #f8f9fa; font-weight: 600; color: #495057; }
-  .table td a { color: #495057; text-decoration: none; }
-  .table td a:hover { color: #007bff; text-decoration: underline; }
-  .table .actions a { color: white; text-decoration: none; }
-  .table .actions a:hover { text-decoration: none; }
-  .table .actions { display: flex; gap: 8px; }
-  .empty-state { text-align: center; padding: 40px; background: #f8f9fa; }
-  .text-muted { color: #6c757d; }
-</style>
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>Nama Departemen</th>
+        <th>Deskripsi</th>
+        <th>Karyawan</th>
+        <th>Dibuat</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dept in departments %}
+      <tr>
+        <td><a href="{% url 'employees:department_detail' dept.id %}">{{ dept.name }}</a></td>
+        <td style="color:var(--gray-500);max-width:320px">
+          {% if dept.description %}{{ dept.description|truncatechars:80 }}
+          {% else %}<span style="color:var(--gray-300)">—</span>{% endif %}
+        </td>
+        <td>{{ dept.employee_count }}</td>
+        <td style="color:var(--gray-500);font-size:12.5px">{{ dept.created_at|date:"d M Y" }}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{% url 'employees:department_update' dept.id %}" class="btn btn-sm">Edit</a>
+            <a href="{% url 'employees:department_delete' dept.id %}" class="btn btn-sm" style="color:var(--red)">Hapus</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">
+          <div class="empty-state">
+            <p>Belum ada departemen.</p>
+            <a href="{% url 'employees:department_create' %}" class="btn btn-primary">Buat Departemen Pertama</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
 {% endblock %}
